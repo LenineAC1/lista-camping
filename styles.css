@@ -72,7 +72,7 @@ header h1 {
   flex: none;
 }
 .status-dot.online { background: #8ee6b4; box-shadow: 0 0 0 4px rgba(142, 230, 180, 0.28); }
-.header-actions { display: flex; flex: none; margin-top: 8px; }
+.header-actions { display: flex; flex: none; gap: 8px; margin-top: 8px; }
 
 .layout-btn {
   background: transparent;
@@ -86,6 +86,13 @@ header h1 {
 }
 .layout-btn:hover { background: #fff; color: var(--primary); }
 .layout-btn:focus-visible { outline-color: #fff; }
+.layout-btn-subtle {
+  border-color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.9);
+  padding: 9px 13px;
+  font-weight: 500;
+  font-size: 0.85rem;
+}
 
 /* Campos e botões */
 input[type="text"], input[type="url"], input[type="number"], select {

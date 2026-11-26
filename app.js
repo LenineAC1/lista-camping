@@ -1,18 +1,24 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  setDoc,
-  getDoc,
-  doc,
-  onSnapshot,
-  query,
-  orderBy,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+(async () => {
+  const [
+    { initializeApp },
+    {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      setDoc,
+      getDoc,
+      doc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp
+    }
+  ] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
+  ]);
 
 const firebaseConfig = {
   apiKey: "AIzaSyClkf0awNGkqzv9n_mQrkK6UaDDovBWHKc",
@@ -51,6 +57,7 @@ const newSectionForm = document.getElementById("newSectionForm");
 const sectionInput = document.getElementById("sectionInput");
 const statusDot = document.getElementById("statusDot");
 const layoutToggle = document.getElementById("layoutToggle");
+const exportReportBtn = document.getElementById("exportReportBtn");
 
 // Gerenciamento do Calendário da Viagem (Esconder/Expandir e Ações)
 const tripCalendarCard = document.getElementById("tripCalendarCard");
@@ -251,6 +258,124 @@ layoutToggle.addEventListener("click", () => {
   updateLayoutButtonUI();
   renderCachedSections();
 });
+
+exportReportBtn.addEventListener("click", exportValuesReportXls);
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function exportValuesReportXls() {
+  const linhas = [];
+  let totalGeral = 0;
+
+  lastSnapshotDocs.forEach((docSnap) => {
+    const data = docSnap.data();
+    const itens = Array.isArray(data.itens) ? data.itens : [];
+    itens.forEach((item) => {
+      if (item.valor !== undefined && item.valor !== null && item.valor !== "") {
+        const valorNum = parseFloat(item.valor) || 0;
+        totalGeral += valorNum;
+        linhas.push({
+          nome: item.nome || "",
+          link: item.link || "",
+          valor: valorNum
+        });
+      }
+    });
+  });
+
+  if (linhas.length === 0) {
+    alert("Nenhum item com valor cadastrado para gerar o relatório.");
+    return;
+  }
+
+  const agora = new Date();
+  const dataFormatada = agora.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+  const dataArquivo = [
+    agora.getFullYear(),
+    String(agora.getMonth() + 1).padStart(2, "0"),
+    String(agora.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const rowsHtml = linhas
+    .map((linha) => {
+      const linkCell = linha.link
+        ? `<a href="${escapeHtml(linha.link)}">${escapeHtml(linha.link)}</a>`
+        : "";
+      return `
+        <tr>
+          <td>${escapeHtml(linha.nome)}</td>
+          <td>${linkCell}</td>
+          <td style="mso-number-format:'R\\$ #,##0.00'; text-align:right;">${linha.valor.toFixed(2)}</td>
+          <td>${escapeHtml(dataFormatada)}</td>
+        </tr>`;
+    })
+    .join("");
+
+  const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="UTF-8" />
+  <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+    <x:Name>Valores</x:Name>
+    <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+  </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+  <style>
+    table { border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11pt; }
+    th, td { border: 1px solid #d0d0d0; padding: 6px 10px; }
+    th { background: #7a1d3f; color: #ffffff; font-weight: bold; text-align: left; }
+    .total-row td { font-weight: bold; background: #f5e7c8; }
+  </style>
+</head>
+<body>
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Link</th>
+        <th>Valor</th>
+        <th>Data do Relatório</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+      <tr class="total-row">
+        <td>Total (${linhas.length} ${linhas.length === 1 ? "item" : "itens"})</td>
+        <td></td>
+        <td style="mso-number-format:'R\\$ #,##0.00'; text-align:right;">${totalGeral.toFixed(2)}</td>
+        <td>${escapeHtml(dataFormatada)}</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+  const blob = new Blob(["\uFEFF" + html], {
+    type: "application/vnd.ms-excel;charset=utf-8;"
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `relatorio-valores-camping-${dataArquivo}.xls`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 function updateLayoutButtonUI() {
   if (currentLayout === "tabs") {
@@ -869,3 +994,4 @@ function createSectionCard(docSnap) {
   card.appendChild(sectionBody);
   return card;
 }
+})();
