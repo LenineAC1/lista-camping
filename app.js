@@ -44,7 +44,9 @@ const ICON = {
   chart: svgIcon('<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>'),
   folder: svgIcon('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   check: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>'),
-  tent: svgIcon('<path d="M2 19h20M4 19L12 5l8 14"/><path d="M9.5 19L12 14l2.5 5"/>')
+  tent: svgIcon('<path d="M2 19h20M4 19L12 5l8 14"/><path d="M9.5 19L12 14l2.5 5"/>'),
+  eye: svgIcon('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeOff: svgIcon('<path d="M3 3l18 18"/><path d="M10.6 10.6a2.5 2.5 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.3 4.3"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 4-.8"/>')
 };
 
 const app = initializeApp(firebaseConfig);
@@ -704,6 +706,30 @@ function createSectionCard(docSnap) {
   headerActions.style.alignItems = "center";
   headerActions.style.gap = "4px";
 
+  const hideDoneStorageKey = `sectionHideDone_${sectionId}`;
+  let hideDone = localStorage.getItem(hideDoneStorageKey) === "true";
+  if (hideDone) {
+    card.classList.add("hide-done");
+  }
+
+  const togglePendingBtn = document.createElement("button");
+  togglePendingBtn.className = `btn-link-icon${hideDone ? " active" : ""}`;
+  togglePendingBtn.innerHTML = hideDone ? ICON.eyeOff : ICON.eye;
+  togglePendingBtn.title = hideDone
+    ? "Mostrando apenas pendentes (clique para mostrar todos)"
+    : "Mostrar apenas itens pendentes";
+  togglePendingBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    hideDone = !hideDone;
+    localStorage.setItem(hideDoneStorageKey, hideDone);
+    card.classList.toggle("hide-done", hideDone);
+    togglePendingBtn.classList.toggle("active", hideDone);
+    togglePendingBtn.innerHTML = hideDone ? ICON.eyeOff : ICON.eye;
+    togglePendingBtn.title = hideDone
+      ? "Mostrando apenas pendentes (clique para mostrar todos)"
+      : "Mostrar apenas itens pendentes";
+  });
+
   const renameSectionBtn = document.createElement("button");
   renameSectionBtn.className = "btn-link-icon";
   renameSectionBtn.innerHTML = ICON.edit;
@@ -727,6 +753,7 @@ function createSectionCard(docSnap) {
     }
   });
 
+  headerActions.appendChild(togglePendingBtn);
   headerActions.appendChild(renameSectionBtn);
   headerActions.appendChild(deleteSectionBtn);
 
@@ -773,6 +800,9 @@ function createSectionCard(docSnap) {
     }
 
     const isAllDone = checks.length > 0 && checks.every(Boolean);
+    if (isAllDone) {
+      li.classList.add("item-done");
+    }
 
     const span = document.createElement("span");
     span.className = `item-text ${isAllDone ? "done-both" : ""}`;
