@@ -162,6 +162,7 @@ button.btn-primary:hover { background: var(--primary-hover); }
   margin-bottom: 16px;
 }
 .section-card.collapsed .section-body { display: none; }
+.section-card.hide-done .item-row.item-done { display: none; }
 .section-card.collapsed .section-header { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
 .section-card.collapsed .section-toggle-icon { transform: rotate(-90deg); }
 .section-toggle-icon { transition: transform 0.2s ease; color: var(--primary); display: inline-flex; user-select: none; }
@@ -270,7 +271,7 @@ button.btn-primary:hover { background: var(--primary-hover); }
   text-decoration: none;
 }
 a.btn-link-icon { color: var(--link-color); }
-.btn-link-icon:hover { background: var(--rose-soft); color: var(--primary); }
+.btn-link-icon:hover, .btn-link-icon.active { background: var(--rose-soft); color: var(--primary); }
 a.btn-link-icon:hover { background: rgba(47, 90, 138, 0.12); color: var(--link-color); }
 .btn-link-icon.btn-link-empty { opacity: 0.65; }
 .btn-link-icon.btn-link-empty:hover { opacity: 1; }
